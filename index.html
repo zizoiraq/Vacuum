@@ -3,9 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>مبخر فراغي — لوحة التحكم المرئية</title>
+<title>مبخر فراغي — لوحة التحكم المرئية | Vacuum Evaporator</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;700&family=Tajawal:wght@300;400;700;900&display=swap" rel="stylesheet">
 <style>
+/* ===== متغيرات النمط الداكن (الافتراضي) ===== */
 :root {
   --bg:       #060910;
   --surf:     #0d1320;
@@ -24,7 +25,37 @@
   --muted:    #3a5070;
   --hot:      #ff6030;
   --cold:     #30a0ff;
+  --card-bg:  rgba(0,0,0,.25);
+  --log-bg:   rgba(0,0,0,.5);
+  --shadow:   rgba(0,0,0,0.3);
+  --tooltip-bg: rgba(13,19,32,0.97);
 }
+
+/* ===== النمط الفاتح ===== */
+[data-theme="light"] {
+  --bg:       #e8f0f8;
+  --surf:     #ffffff;
+  --surf2:    #f0f4fa;
+  --border:   #c0d0e0;
+  --pipe:     #6a8fb0;
+  --pipe-hi:  #3a6e9e;
+  --vessel:   #d0e0f0;
+  --vessel-s: #b8cde0;
+  --accent:   #1a7f9e;
+  --ok:       #2a9e6e;
+  --warn:     #d48a1a;
+  --danger:   #c03a4e;
+  --bpr:      #9a3abf;
+  --text:     #1a2a3e;
+  --muted:    #6a7e9e;
+  --hot:      #e0502a;
+  --cold:     #2a80cf;
+  --card-bg:  rgba(200,210,225,.5);
+  --log-bg:   rgba(230,240,250,.8);
+  --shadow:   rgba(0,0,0,0.1);
+  --tooltip-bg: rgba(255,255,255,0.97);
+}
+
 *{margin:0;padding:0;box-sizing:border-box;}
 
 body {
@@ -33,9 +64,10 @@ body {
   font-family: 'Tajawal', sans-serif;
   min-height: 100vh;
   overflow-x: hidden;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* خلفية نجوم */
+/* خلفية النجوم - تختفي في النمط الفاتح */
 body::before {
   content:'';
   position:fixed;inset:0;
@@ -43,6 +75,11 @@ body::before {
     radial-gradient(1px 1px at 80% 10%, rgba(0,240,144,0.1) 0%, transparent 100%),
     radial-gradient(ellipse 80% 40% at 50% 0%, rgba(56,217,245,0.04) 0%, transparent 60%);
   pointer-events:none;z-index:0;
+  opacity: 1;
+  transition: opacity 0.3s ease;
+}
+[data-theme="light"] body::before {
+  opacity: 0.2;
 }
 
 /* شبكة خلفية */
@@ -61,9 +98,10 @@ header {
   position:relative;z-index:30;
   display:flex;align-items:center;justify-content:space-between;
   padding:12px 28px;
-  background:rgba(13,19,32,0.98);
+  background:var(--surf);
   border-bottom:1px solid var(--border);
   backdrop-filter:blur(16px);
+  transition: background 0.3s ease;
 }
 .logo { display:flex;align-items:center;gap:14px; }
 .logo-hex {
@@ -76,11 +114,30 @@ header {
   box-shadow:0 0 20px rgba(56,217,245,0.3);
   animation:hglow 3s ease-in-out infinite;
 }
+[data-theme="light"] .logo-hex {
+  background:linear-gradient(135deg,#b8d4e8,#9ab8d4);
+}
 @keyframes hglow{0%,100%{box-shadow:0 0 10px rgba(56,217,245,0.2)}50%{box-shadow:0 0 30px rgba(56,217,245,0.5)}}
-.logo h1{font-size:15px;font-weight:700;color:#fff;letter-spacing:.3px;}
+.logo h1{font-size:15px;font-weight:700;color:var(--text);letter-spacing:.3px;}
 .logo p {font-size:10px;color:var(--muted);font-family:'IBM Plex Mono',monospace;letter-spacing:1px;}
 
 .hdr-right{display:flex;align-items:center;gap:18px;}
+.theme-toggle, .lang-toggle {
+  width:36px;height:36px;
+  border-radius:50%;
+  border:1px solid var(--border);
+  background:var(--surf2);
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:18px;
+  transition:all 0.2s ease;
+}
+.theme-toggle:hover, .lang-toggle:hover {
+  transform:scale(1.05);
+  border-color:var(--accent);
+}
 .phase-pill{
   font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;
   padding:4px 14px;border-radius:20px;letter-spacing:2px;
@@ -113,53 +170,39 @@ header {
   margin-bottom:18px;
   position:relative;
   overflow:hidden;
+  transition: background 0.3s ease;
 }
 .diagram-wrap::before{
-  content:'SYSTEM DIAGRAM';
+  content: attr(data-diagram-label);
   position:absolute;top:14px;right:20px;
   font-family:'IBM Plex Mono',monospace;font-size:9px;
   color:var(--muted);letter-spacing:3px;
 }
 
-/* SVG رسم النظام */
+/* SVG */
 #sysdiagram{
   width:100%;height:auto;
   display:block;
 }
 
-/* ===== SENSOR TOOLTIP ===== */
-.sensor-group { cursor:pointer; }
-.sensor-group:hover .s-ring { r:14; }
-
-.s-pulse {
-  animation: spulse 2s ease-in-out infinite;
-}
-@keyframes spulse{
-  0%,100%{opacity:.4;r:10;}
-  50%{opacity:.8;r:13;}
-}
-
 /* tooltip */
 .tip {
   position:absolute;
-  background:rgba(13,19,32,0.97);
+  background:var(--tooltip-bg);
   border:1px solid var(--accent);
   border-radius:10px;
   padding:10px 14px;
   font-family:'IBM Plex Mono',monospace;
   font-size:12px;
-  color:#fff;
+  color:var(--text);
   pointer-events:none;
   opacity:0;
   transition:opacity .2s;
   z-index:100;
   min-width:160px;
-  box-shadow:0 8px 32px rgba(0,0,0,.6);
+  box-shadow:0 8px 32px var(--shadow);
 }
 .tip.show{opacity:1;}
-.tip-name{color:var(--accent);font-size:10px;letter-spacing:1px;margin-bottom:4px;}
-.tip-val {font-size:22px;font-weight:700;color:#fff;}
-.tip-unit{font-size:11px;color:var(--muted);}
 
 /* ===== BOTTOM PANELS ===== */
 .panels{
@@ -177,7 +220,7 @@ header {
   border-radius:10px;
   padding:16px 18px;
   position:relative;overflow:hidden;
-  transition:border-color .3s,transform .2s;
+  transition:border-color .3s,transform .2s, background 0.3s ease;
 }
 .pcard:hover{border-color:rgba(56,217,245,.35);transform:translateY(-2px);}
 .pcard::after{
@@ -206,7 +249,7 @@ header {
 
 .pc-val{
   font-size:36px;font-family:'IBM Plex Mono',monospace;font-weight:700;
-  color:#fff;line-height:1;margin-bottom:2px;
+  color:var(--text);line-height:1;margin-bottom:2px;
 }
 .pc-unit{font-size:12px;color:var(--muted);font-family:'IBM Plex Mono',monospace;}
 .pc-bar{margin-top:10px;height:3px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden;}
@@ -224,12 +267,12 @@ header {
 .ccard{
   background:var(--surf);border:1px solid var(--border);
   border-radius:10px;padding:18px 20px;
+  transition: background 0.3s ease;
 }
-.ccard h4{font-size:12px;font-weight:700;color:#fff;margin-bottom:14px;
+.ccard h4{font-size:12px;font-weight:700;color:var(--text);margin-bottom:14px;
   display:flex;align-items:center;gap:8px;}
 .ccard h4 span{color:var(--accent);}
 
-/* أزرار تشغيل */
 .run-btns{display:flex;gap:10px;margin-bottom:14px;}
 .btn-go{
   flex:1;padding:10px;border:none;border-radius:7px;cursor:pointer;
@@ -242,17 +285,15 @@ header {
 .btn-start:hover{box-shadow:0 0 16px rgba(0,240,144,.4);}
 .btn-stop:hover {box-shadow:0 0 16px rgba(255,45,85,.4);}
 
-/* ضبط الهدف */
 .target-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
 .t-lbl{font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace;min-width:90px;}
 .t-inp{
-  background:rgba(0,0,0,.5);border:1px solid var(--border);
-  border-radius:6px;color:#fff;font-family:'IBM Plex Mono',monospace;
+  background:var(--card-bg);border:1px solid var(--border);
+  border-radius:6px;color:var(--text);font-family:'IBM Plex Mono',monospace;
   font-size:14px;padding:6px 10px;width:80px;text-align:center;
-  outline:none;-moz-appearance:textfield;transition:border-color .2s;
+  outline:none;transition:border-color .2s;
 }
 .t-inp:focus{border-color:var(--accent);}
-.t-inp::-webkit-inner-spin-button{-webkit-appearance:none;}
 .t-rng{flex:1;-webkit-appearance:none;height:3px;background:var(--border);
   border-radius:2px;outline:none;cursor:pointer;}
 .t-rng::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;
@@ -265,23 +306,21 @@ header {
 }
 .btn-apply:hover{box-shadow:0 0 14px rgba(56,217,245,.4);}
 
-/* toggle */
 .dev-list{display:flex;flex-direction:column;gap:10px;}
 .dev-item{display:flex;align-items:center;justify-content:space-between;
-  background:rgba(0,0,0,.25);border-radius:7px;padding:10px 14px;}
-.dev-nm{font-size:12px;color:#fff;font-weight:700;}
+  background:var(--card-bg);border-radius:7px;padding:10px 14px;}
+.dev-nm{font-size:12px;color:var(--text);font-weight:700;}
 .dev-ds{font-size:10px;color:var(--muted);}
 .tog{width:44px;height:24px;background:rgba(255,255,255,.1);border-radius:12px;
   position:relative;cursor:pointer;transition:background .3s;border:1px solid var(--border);flex-shrink:0;}
 .tog.on{background:var(--ok);box-shadow:0 0 10px rgba(0,240,144,.4);}
 .tog::after{content:'';position:absolute;width:18px;height:18px;background:#fff;
   border-radius:50%;top:2px;right:2px;transition:transform .3s;
-  box-shadow:0 2px 4px rgba(0,0,0,.3);}
+  box-shadow:0 2px 4px var(--shadow);}
 .tog.on::after{transform:translateX(-20px);}
 
-/* log */
 .log-box{
-  background:rgba(0,0,0,.5);border:1px solid var(--border);border-radius:8px;
+  background:var(--log-bg);border:1px solid var(--border);border-radius:8px;
   padding:12px;height:140px;overflow-y:auto;
   font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);
 }
@@ -294,7 +333,6 @@ header {
 .log-box::-webkit-scrollbar{width:3px;}
 .log-box::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
 
-/* offline */
 .offbanner{
   display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
   background:rgba(255,45,85,.1);border:1px solid var(--danger);color:var(--danger);
@@ -305,7 +343,6 @@ header {
 @keyframes flt{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-5px)}}
 .offbanner.show{display:block;}
 
-/* BPR banner */
 .bprbanner{
   display:none;
   background:rgba(200,85,255,.07);border:1px solid var(--bpr);
@@ -320,15 +357,23 @@ header {
   border-radius:6px;padding:5px 12px;cursor:pointer;font-family:'Tajawal',sans-serif;
   font-size:12px;font-weight:700;}
 
-/* flow animation على الأنابيب */
 .flow-hot { stroke-dasharray:8 6; animation:flowh 1.2s linear infinite; }
 .flow-cold{ stroke-dasharray:8 6; animation:flowc 1.2s linear infinite reverse; }
 @keyframes flowh { to{stroke-dashoffset:-14;} }
 @keyframes flowc { to{stroke-dashoffset:-14;} }
 
-/* تأثير سخونة للمبخر */
 @keyframes heatpulse{0%,100%{opacity:.15}50%{opacity:.35}}
 .heat-glow{ animation:heatpulse 1.8s ease-in-out infinite; }
+
+.sensor-group { cursor:pointer; }
+.sensor-group:hover .s-ring { r:14; }
+.s-pulse {
+  animation: spulse 2s ease-in-out infinite;
+}
+@keyframes spulse{
+  0%,100%{opacity:.4;r:10;}
+  50%{opacity:.8;r:13;}
+}
 </style>
 </head>
 <body>
@@ -340,11 +385,13 @@ header {
   <div class="logo">
     <div class="logo-hex">⚗️</div>
     <div>
-      <h1>مبخر فراغي — لوحة التحكم المرئية</h1>
-      <p>VACUUM BATCH EVAPORATOR — LIVE MONITORING</p>
+      <h1 id="main-title">مبخر فراغي — لوحة التحكم المرئية</h1>
+      <p id="sub-title">VACUUM BATCH EVAPORATOR — LIVE MONITORING</p>
     </div>
   </div>
   <div class="hdr-right">
+    <button class="theme-toggle" id="themeToggle" title="Toggle theme">🌙</button>
+    <button class="lang-toggle" id="langToggle" title="Toggle language">AR</button>
     <div class="phase-pill" id="phasePill">IDLE</div>
     <div class="conn-wrap">
       <div class="cdot" id="cdot"></div>
@@ -358,12 +405,12 @@ header {
 
   <!-- BPR Banner -->
   <div class="bprbanner" id="bprBan">
-    <span>⚠️ Boiling Point Rise — تم رفع درجة الهدف تلقائياً</span>
-    <button class="bprbtn" onclick="cmd('CMD:RESET_BPR')">إعادة ضبط</button>
+    <span id="bpr-msg">⚠️ Boiling Point Rise — تم رفع درجة الهدف تلقائياً</span>
+    <button class="bprbtn" id="bpr-reset-btn" onclick="cmd('CMD:RESET_BPR')">إعادة ضبط</button>
   </div>
 
   <!-- ===== رسم النظام ===== -->
-  <div class="diagram-wrap">
+  <div class="diagram-wrap" id="diagramWrap" data-diagram-label="SYSTEM DIAGRAM">
     <div id="tip" class="tip">
       <div class="tip-name" id="tip-name">---</div>
       <div class="tip-val"  id="tip-val">--.-</div>
@@ -421,388 +468,231 @@ header {
         </marker>
       </defs>
 
-      <!-- خلفية -->
-      <rect width="1100" height="440" fill="#080e1c" rx="10"/>
-      <text x="550" y="22" text-anchor="middle" fill="#3a5070"
-        font-family="IBM Plex Mono" font-size="10" letter-spacing="4">VACUUM EVAPORATION SYSTEM</text>
+      <rect width="1100" height="440" fill="var(--bg)" rx="10"/>
+      <text x="550" y="22" text-anchor="middle" fill="var(--muted)"
+        font-family="IBM Plex Mono" font-size="10" letter-spacing="4" id="svg-title">VACUUM EVAPORATION SYSTEM</text>
 
-      <!-- ══════════════════════════════════════════════════════
-           خزان التمدد — متناسق مع الغلاف (يسار المبخر)
-           ══════════════════════════════════════════════════════ -->
-      <!-- جسم خزان التمدد (اسطوانة متناسقة) -->
-      <rect x="42" y="75" width="52" height="110" rx="14"
-        fill="url(#gExpTank)" stroke="#2a4570" stroke-width="2"/>
-      <!-- غطاء علوي دائري -->
-      <ellipse cx="68" cy="75" rx="26" ry="7" fill="#1a3050" stroke="#2a4570" stroke-width="1.5"/>
-      <!-- غطاء سفلي دائري -->
-      <ellipse cx="68" cy="185" rx="26" ry="7" fill="#0f1e38" stroke="#2a4570" stroke-width="1.5"/>
-      <!-- مستوى السائل (30% ممتلئ من الأسفل) -->
+      <!-- خزان التمدد -->
+      <rect x="42" y="75" width="52" height="110" rx="14" fill="url(#gExpTank)" stroke="var(--pipe)" stroke-width="2"/>
+      <ellipse cx="68" cy="75" rx="26" ry="7" fill="#1a3050" stroke="var(--pipe)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="185" rx="26" ry="7" fill="#0f1e38" stroke="var(--pipe)" stroke-width="1.5"/>
       <clipPath id="clipExp">
         <rect x="43" y="76" width="50" height="108" rx="13"/>
       </clipPath>
       <rect x="43" y="152" width="50" height="32" fill="url(#gExpFluid)" clip-path="url(#clipExp)" opacity=".85"/>
-      <!-- موجة السائل -->
-      <path d="M43,153 Q55,149 68,153 Q81,157 93,153" stroke="#6ab040" stroke-width="1.5"
-        fill="none" opacity=".7" clip-path="url(#clipExp)"/>
-      <!-- خط قياس المستوى -->
+      <path d="M43,153 Q55,149 68,153 Q81,157 93,153" stroke="#6ab040" stroke-width="1.5" fill="none" opacity=".7" clip-path="url(#clipExp)"/>
       <line x1="90" y1="82" x2="90" y2="182" stroke="#1a3050" stroke-width="1" stroke-dasharray="3 3" opacity=".6"/>
-      <!-- علامات المستوى -->
-      <line x1="88" y1="120" x2="93" y2="120" stroke="#2a4570" stroke-width="1.5"/>
-      <line x1="88" y1="150" x2="93" y2="150" stroke="#2a4570" stroke-width="1.5"/>
-      <!-- label -->
-      <text x="68" y="67" text-anchor="middle" fill="#8ab8d8"
-        font-family="Tajawal" font-size="9" font-weight="700">التمدد</text>
-      <text x="68" y="200" text-anchor="middle" fill="#3a5070"
-        font-family="IBM Plex Mono" font-size="7">EXP. TANK 1L</text>
+      <line x1="88" y1="120" x2="93" y2="120" stroke="var(--pipe)" stroke-width="1.5"/>
+      <line x1="88" y1="150" x2="93" y2="150" stroke="var(--pipe)" stroke-width="1.5"/>
+      <text x="68" y="67" text-anchor="middle" fill="var(--text)" font-family="Tajawal" font-size="9" font-weight="700" id="exp-tank-label">التمدد</text>
+      <text x="68" y="200" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono" font-size="7" id="exp-tank-sub">EXP. TANK 1L</text>
 
-      <!-- أنبوب ربط خزان التمدد بالغلاف -->
-      <path d="M94,118 L110,118" stroke="#4a7fc1" stroke-width="4"
-        fill="none" stroke-linecap="round"/>
-      <path d="M94,118 L110,118" stroke="#6aa0d0" stroke-width="2"
-        fill="none" stroke-linecap="round" class="flow-hot" opacity=".5"/>
+      <path d="M94,118 L110,118" stroke="var(--pipe-hi)" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M94,118 L110,118" stroke="#6aa0d0" stroke-width="2" fill="none" class="flow-hot" opacity=".5"/>
 
-      <!-- ══════════════════════════════════════════════════════
-           المبخر الرئيسي
-           ══════════════════════════════════════════════════════ -->
-      <!-- الغلاف الخارجي (الزيت) -->
-      <rect x="110" y="88" width="165" height="235" rx="20" fill="url(#gOil)"
-        stroke="#5a4020" stroke-width="2"/>
-      <!-- تأثير الحرارة -->
+      <!-- المبخر الرئيسي -->
+      <rect x="110" y="88" width="165" height="235" rx="20" fill="url(#gOil)" stroke="#5a4020" stroke-width="2"/>
       <ellipse cx="192" cy="285" rx="72" ry="42" fill="url(#gHeat)" class="heat-glow"/>
-      <text x="192" y="108" text-anchor="middle" fill="#ffaa40"
-        font-family="IBM Plex Mono" font-size="8" opacity=".9">OIL BATH</text>
-
-      <!-- الخزان الداخلي (المحلول) -->
-      <rect x="128" y="106" width="129" height="200" rx="14" fill="url(#gSol)"
-        stroke="#2a5080" stroke-width="1.5"/>
-
-      <!-- المحلول الملحي (سائل ~55%) -->
+      <text x="192" y="108" text-anchor="middle" fill="#ffaa40" font-family="IBM Plex Mono" font-size="8" opacity=".9">OIL BATH</text>
+      <rect x="128" y="106" width="129" height="200" rx="14" fill="url(#gSol)" stroke="#2a5080" stroke-width="1.5"/>
       <clipPath id="clipSol">
         <rect x="129" y="107" width="127" height="198" rx="13"/>
       </clipPath>
       <rect x="129" y="200" width="127" height="105" fill="#082030" clip-path="url(#clipSol)" opacity=".9"/>
-      <path d="M129,201 Q160,196 192,201 Q224,206 256,201"
-        stroke="#1a6090" stroke-width="1.5" fill="none" opacity=".7" clip-path="url(#clipSol)"/>
-
-      <!-- الخلاط -->
+      <path d="M129,201 Q160,196 192,201 Q224,206 256,201" stroke="#1a6090" stroke-width="1.5" fill="none" opacity=".7" clip-path="url(#clipSol)"/>
       <line x1="192" y1="140" x2="192" y2="292" stroke="#4a8ab0" stroke-width="3" opacity=".8"/>
       <ellipse cx="192" cy="245" rx="30" ry="7" fill="none" stroke="#38d9f5" stroke-width="1.5" opacity=".7"/>
-      <ellipse cx="192" cy="262" rx="30" ry="7" fill="none" stroke="#38d9f5" stroke-width="1.5" opacity=".4"
-        transform="rotate(50,192,262)"/>
-      <text x="192" y="137" text-anchor="middle" fill="#38d9f5"
-        font-family="IBM Plex Mono" font-size="8" opacity=".9">⟳ MIXER</text>
-
-      <!-- مصدر الحرارة -->
+      <ellipse cx="192" cy="262" rx="30" ry="7" fill="none" stroke="#38d9f5" stroke-width="1.5" opacity=".4" transform="rotate(50,192,262)"/>
+      <text x="192" y="137" text-anchor="middle" fill="#38d9f5" font-family="IBM Plex Mono" font-size="8" opacity=".9">⟳ MIXER</text>
       <rect x="156" y="297" width="72" height="20" rx="4" fill="#3a1500" stroke="#ff6030" stroke-width="1.5"/>
-      <text x="192" y="311" text-anchor="middle" fill="#ff8040"
-        font-family="IBM Plex Mono" font-size="8">3000W</text>
+      <text x="192" y="311" text-anchor="middle" fill="#ff8040" font-family="IBM Plex Mono" font-size="8">3000W</text>
+      <text x="192" y="342" text-anchor="middle" fill="var(--text)" font-family="Tajawal" font-size="13" font-weight="700" id="evap-label">المبخر</text>
+      <text x="192" y="357" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono" font-size="8" id="evap-sub">19L outer / 14L inner</text>
 
-      <text x="192" y="342" text-anchor="middle" fill="#c0d4ee"
-        font-family="Tajawal" font-size="13" font-weight="700">المبخر</text>
-      <text x="192" y="357" text-anchor="middle" fill="#3a5070"
-        font-family="IBM Plex Mono" font-size="8">19L outer / 14L inner</text>
+      <!-- خط البخار -->
+      <path d="M192,88 L192,48 L370,48 L370,100" stroke="var(--pipe-hi)" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M192,88 L192,48 L370,48 L370,100" stroke="#ff8040" stroke-width="3" fill="none" class="flow-hot" opacity=".75"/>
+      <text x="280" y="42" text-anchor="middle" fill="#ff8040" font-family="IBM Plex Mono" font-size="9" opacity=".9" id="vapor-label">VAPOR →</text>
 
-      <!-- ══════════════════════════════════════════════════════
-           خط البخار: مبخر (يسار) → مكثف (يدخل من اليسار)
-           ══════════════════════════════════════════════════════ -->
-      <path d="M192,88 L192,48 L370,48 L370,100"
-        stroke="#4a7fc1" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M192,88 L192,48 L370,48 L370,100"
-        stroke="#ff8040" stroke-width="3" fill="none" class="flow-hot" opacity=".75"/>
-      <text x="280" y="42" text-anchor="middle" fill="#ff8040"
-        font-family="IBM Plex Mono" font-size="9" opacity=".9">VAPOR →</text>
-
-      <!-- ══════════════════════════════════════════════════════
-           المكثف — البخار يدخل يسار ويخرج يمين
-           ══════════════════════════════════════════════════════ -->
-      <!-- الجسم الخارجي (أنبوب 4 انش) أفقي -->
-      <rect x="358" y="96" width="250" height="60" rx="14" fill="url(#gCondenser)"
-        stroke="#2a4570" stroke-width="2"/>
-      <!-- الأنبوب الداخلي (2 انش) -->
-      <rect x="364" y="110" width="238" height="30" rx="10" fill="#060f1e"
-        stroke="#1a2e45" stroke-width="1.2"/>
-      <!-- تدفق البخار داخل الأنبوب الداخلي (يسار→يمين) -->
-      <path d="M366,125 L600,125" stroke="#ff8040" stroke-width="2"
-        fill="none" class="flow-hot" opacity=".5"/>
-
-      <!-- فتحة دخول البخار (يسار المكثف) -->
+      <!-- المكثف -->
+      <rect x="358" y="96" width="250" height="60" rx="14" fill="url(#gCondenser)" stroke="var(--pipe)" stroke-width="2"/>
+      <rect x="364" y="110" width="238" height="30" rx="10" fill="#060f1e" stroke="#1a2e45" stroke-width="1.2"/>
+      <path d="M366,125 L600,125" stroke="#ff8040" stroke-width="2" fill="none" class="flow-hot" opacity=".5"/>
       <circle cx="362" cy="126" r="8" fill="#1a0800" stroke="#ff8040" stroke-width="2"/>
-      <!-- فتحة خروج المكثَّف (يمين المكثف) -->
       <circle cx="604" cy="126" r="8" fill="#0a1e30" stroke="#38d9f5" stroke-width="2"/>
+      <path d="M660,105 L608,105" stroke="#30a0ff" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M660,105 L608,105" stroke="#60c8ff" stroke-width="2.5" fill="none" class="flow-cold" opacity=".8"/>
+      <text x="675" y="100" text-anchor="middle" fill="#30a0ff" font-family="IBM Plex Mono" font-size="7" id="coolant-in">COOLANT IN</text>
+      <path d="M358,148 L310,148" stroke="#30a0ff" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M358,148 L310,148" stroke="#60c8ff" stroke-width="2.5" fill="none" class="flow-cold" opacity=".6"/>
+      <text x="295" y="143" text-anchor="middle" fill="#30a0ff" font-family="IBM Plex Mono" font-size="7" id="coolant-out">OUT</text>
+      <text x="483" y="86" text-anchor="middle" fill="var(--text)" font-family="Tajawal" font-size="13" font-weight="700" id="condenser-label">المكثف</text>
+      <text x="483" y="174" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono" font-size="7" id="condenser-sub">Double-tube / 1.2m × 2inch inner</text>
 
-      <!-- مائع التبريد: يدخل من اليمين (أعلى) ويخرج من اليسار (أعلى) — عكس البخار -->
-      <path d="M660,105 L608,105" stroke="#30a0ff" stroke-width="5"
-        fill="none" stroke-linecap="round"/>
-      <path d="M660,105 L608,105" stroke="#60c8ff" stroke-width="2.5"
-        fill="none" class="flow-cold" opacity=".8"/>
-      <text x="675" y="100" text-anchor="middle" fill="#30a0ff"
-        font-family="IBM Plex Mono" font-size="7">COOLANT IN</text>
+      <path d="M604,134 L604,210 L870,210 L870,300" stroke="var(--pipe-hi)" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M604,134 L604,210 L870,210 L870,300" stroke="#38d9f5" stroke-width="2.5" fill="none" class="flow-hot" opacity=".65"/>
+      <text x="740" y="204" text-anchor="middle" fill="#38d9f5" font-family="IBM Plex Mono" font-size="8" opacity=".8" id="condensate-label">CONDENSATE →</text>
 
-      <path d="M358,148 L310,148" stroke="#30a0ff" stroke-width="5"
-        fill="none" stroke-linecap="round"/>
-      <path d="M358,148 L310,148" stroke="#60c8ff" stroke-width="2.5"
-        fill="none" class="flow-cold" opacity=".6"/>
-      <text x="295" y="143" text-anchor="middle" fill="#30a0ff"
-        font-family="IBM Plex Mono" font-size="7">OUT</text>
-
-      <text x="483" y="86" text-anchor="middle" fill="#c0d4ee"
-        font-family="Tajawal" font-size="13" font-weight="700">المكثف</text>
-      <text x="483" y="174" text-anchor="middle" fill="#3a5070"
-        font-family="IBM Plex Mono" font-size="7">Double-tube / 1.2m × 2inch inner</text>
-
-      <!-- ══════════════════════════════════════════════════════
-           مكثَّف يخرج من يمين المكثف → خزان المذيب (ينزل)
-           ══════════════════════════════════════════════════════ -->
-      <path d="M604,134 L604,210 L870,210 L870,300"
-        stroke="#4a7fc1" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M604,134 L604,210 L870,210 L870,300"
-        stroke="#38d9f5" stroke-width="2.5" fill="none" class="flow-hot" opacity=".65"/>
-      <text x="740" y="204" text-anchor="middle" fill="#38d9f5"
-        font-family="IBM Plex Mono" font-size="8" opacity=".8">CONDENSATE →</text>
-
-      <!-- ══════════════════════════════════════════════════════
-           خزان المذيب
-           ══════════════════════════════════════════════════════ -->
-      <rect x="830" y="300" width="230" height="72" rx="22" fill="url(#gTank)"
-        stroke="#2a4570" stroke-width="2"/>
+      <!-- خزان المذيب -->
+      <rect x="830" y="300" width="230" height="72" rx="22" fill="url(#gTank)" stroke="var(--pipe)" stroke-width="2"/>
       <clipPath id="clipTank">
         <rect x="831" y="301" width="228" height="70" rx="21"/>
       </clipPath>
       <rect x="831" y="340" width="228" height="30" fill="#0a2035" clip-path="url(#clipTank)" opacity=".8"/>
-      <path d="M832,341 Q890,337 945,341 Q1000,345 1059,341"
-        stroke="#1a5070" stroke-width="1.5" fill="none" opacity=".6" clip-path="url(#clipTank)"/>
+      <path d="M832,341 Q890,337 945,341 Q1000,345 1059,341" stroke="#1a5070" stroke-width="1.5" fill="none" opacity=".6" clip-path="url(#clipTank)"/>
       <line x1="945" y1="302" x2="945" y2="371" stroke="#1a3050" stroke-width="1.5" opacity=".4"/>
-      <text x="945" y="292" text-anchor="middle" fill="#c0d4ee"
-        font-family="Tajawal" font-size="12" font-weight="700">خزان المذيب</text>
-      <text x="945" y="388" text-anchor="middle" fill="#3a5070"
-        font-family="IBM Plex Mono" font-size="7">SOLVENT TANK 10L</text>
+      <text x="945" y="292" text-anchor="middle" fill="var(--text)" font-family="Tajawal" font-size="12" font-weight="700" id="tank-label">خزان المذيب</text>
+      <text x="945" y="388" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono" font-size="7" id="tank-sub">SOLVENT TANK 10L</text>
 
-      <!-- ══════════════════════════════════════════════════════
-           خزان المذيب → مصيدة البخار → مضخة الفراغ
-           (خط الفراغ يخرج من أعلى الخزان ويذهب يساراً)
-           ══════════════════════════════════════════════════════ -->
-      <!-- خط من الخزان → مصيدة البخار -->
-      <path d="M870,300 L870,260 L760,260 L760,272"
-        stroke="#9040c0" stroke-width="4" fill="none"
-        stroke-dasharray="8 5" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
-      <path d="M870,300 L870,260 L760,260 L760,272"
-        stroke="#c060ff" stroke-width="2" fill="none"
-        stroke-dasharray="8 5" class="flow-hot" opacity=".55"/>
-      <text x="818" y="254" text-anchor="middle" fill="#9040c0"
-        font-family="IBM Plex Mono" font-size="8" opacity=".9">← VAPOR LINE</text>
+      <!-- مصيدة البخار -->
+      <path d="M870,300 L870,260 L760,260 L760,272" stroke="#9040c0" stroke-width="4" fill="none" stroke-dasharray="8 5" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+      <path d="M870,300 L870,260 L760,260 L760,272" stroke="#c060ff" stroke-width="2" fill="none" stroke-dasharray="8 5" class="flow-hot" opacity=".55"/>
+      <text x="818" y="254" text-anchor="middle" fill="#9040c0" font-family="IBM Plex Mono" font-size="8" opacity=".9" id="vapor-line-label">← VAPOR LINE</text>
 
-      <!-- ══════════════════════════════════════════════════════
-           مصيدة البخار (Cold Trap)
-           ══════════════════════════════════════════════════════ -->
-      <rect x="728" y="272" width="64" height="72" rx="10" fill="url(#gVessel)"
-        stroke="#2a4570" stroke-width="1.8"/>
-      <!-- شكل U داخلي -->
-      <path d="M742,284 L742,326 Q742,334 752,334 Q762,334 762,326 L762,284"
-        stroke="#38d9f5" stroke-width="2" fill="none" opacity=".55"/>
-      <!-- سائل -->
+      <rect x="728" y="272" width="64" height="72" rx="10" fill="url(#gVessel)" stroke="var(--pipe)" stroke-width="1.8"/>
+      <path d="M742,284 L742,326 Q742,334 752,334 Q762,334 762,326 L762,284" stroke="#38d9f5" stroke-width="2" fill="none" opacity=".55"/>
       <rect x="729" y="320" width="62" height="22" rx="8" fill="#0a2040" opacity=".7"/>
-      <text x="760" y="264" text-anchor="middle" fill="#c0d4ee"
-        font-family="Tajawal" font-size="9" font-weight="700">مصيدة</text>
-      <text x="760" y="358" text-anchor="middle" fill="#3a5070"
-        font-family="IBM Plex Mono" font-size="7">Cold Trap</text>
+      <text x="760" y="264" text-anchor="middle" fill="var(--text)" font-family="Tajawal" font-size="9" font-weight="700" id="cold-trap-label">مصيدة</text>
+      <text x="760" y="358" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono" font-size="7" id="cold-trap-sub">Cold Trap</text>
 
-      <!-- مصيدة → مضخة الفراغ -->
-      <path d="M728,308 L680,308"
-        stroke="#9040c0" stroke-width="4" fill="none"
-        stroke-dasharray="8 5" stroke-linecap="round" opacity=".85"/>
-      <path d="M728,308 L680,308"
-        stroke="#c060ff" stroke-width="2" fill="none"
-        stroke-dasharray="8 5" class="flow-hot" opacity=".55"/>
+      <path d="M728,308 L680,308" stroke="#9040c0" stroke-width="4" fill="none" stroke-dasharray="8 5" stroke-linecap="round" opacity=".85"/>
+      <path d="M728,308 L680,308" stroke="#c060ff" stroke-width="2" fill="none" stroke-dasharray="8 5" class="flow-hot" opacity=".55"/>
 
-      <!-- ══════════════════════════════════════════════════════
-           مضخة الفراغ
-           ══════════════════════════════════════════════════════ -->
-      <ellipse cx="652" cy="308" rx="30" ry="25" fill="url(#gVessel)" stroke="#2a4570" stroke-width="2"/>
+      <!-- مضخة الفراغ -->
+      <ellipse cx="652" cy="308" rx="30" ry="25" fill="url(#gVessel)" stroke="var(--pipe)" stroke-width="2"/>
       <ellipse cx="652" cy="308" rx="18" ry="15" fill="#060f1e" stroke="#9040c0" stroke-width="1.5"/>
       <path d="M643,301 Q652,293 661,301" stroke="#c060ff" stroke-width="1.5" fill="none" opacity=".8"/>
-      <text x="652" y="348" text-anchor="middle" fill="#c0d4ee"
-        font-family="Tajawal" font-size="10" font-weight="700">مضخة الفراغ</text>
+      <text x="652" y="348" text-anchor="middle" fill="var(--text)" font-family="Tajawal" font-size="10" font-weight="700" id="pump-label">مضخة الفراغ</text>
 
-      <!-- خط الفراغ الرئيسي: من أعلى المبخر → يمر فوق → ينزل للمصيدة -->
-      <path d="M240,88 L240,32 L652,32 L652,283"
-        stroke="#9040c0" stroke-width="3" fill="none"
-        stroke-dasharray="8 5" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/>
-      <path d="M240,88 L240,32 L652,32 L652,283"
-        stroke="#c060ff" stroke-width="1.5" fill="none"
-        stroke-dasharray="8 5" class="flow-hot" opacity=".35"/>
-      <text x="446" y="27" text-anchor="middle" fill="#7030a0"
-        font-family="IBM Plex Mono" font-size="8" opacity=".8">VACUUM SUCTION LINE</text>
+      <path d="M240,88 L240,32 L652,32 L652,283" stroke="#9040c0" stroke-width="3" fill="none" stroke-dasharray="8 5" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/>
+      <path d="M240,88 L240,32 L652,32 L652,283" stroke="#c060ff" stroke-width="1.5" fill="none" stroke-dasharray="8 5" class="flow-hot" opacity=".35"/>
+      <text x="446" y="27" text-anchor="middle" fill="#7030a0" font-family="IBM Plex Mono" font-size="8" opacity=".8" id="vacuum-line-label">VACUUM SUCTION LINE</text>
 
-      <!-- ══════════════════════════════════════════════════════
-           حساسات (نقاط تفاعلية)
-           ══════════════════════════════════════════════════════ -->
-
-      <!-- T1: زيت 1 -->
-      <g class="sensor-group" id="sg-oil1" data-sensor="oil1"
-         onmouseenter="showTip(event,'oil1')" onmouseleave="hideTip()">
-        <circle cx="113" cy="165" r="13" fill="#1a2540" stroke="#ffaa40" stroke-width="2" class="s-pulse"
-          style="stroke:var(--warn);"/>
-        <circle cx="113" cy="165" r="6"  fill="#ffaa40" opacity=".9"/>
-        <text x="113" y="169" text-anchor="middle" fill="#000"
-          font-family="IBM Plex Mono" font-size="7" font-weight="700">T1</text>
-        <rect x="68" y="151" width="40" height="14" rx="4" fill="rgba(0,0,0,.75)"/>
-        <text id="svOil1" x="88" y="162" text-anchor="middle" fill="#ffaa40"
-          font-family="IBM Plex Mono" font-size="9">--°C</text>
-        <text x="88" y="182" text-anchor="middle" fill="#ffaa40"
-          font-family="IBM Plex Mono" font-size="8">زيت١</text>
+      <!-- حساسات -->
+      <g class="sensor-group" id="sg-oil1" data-sensor="oil1" onmouseenter="showTip(event,'oil1')" onmouseleave="hideTip()">
+        <circle cx="113" cy="165" r="13" fill="var(--surf2)" stroke="var(--warn)" stroke-width="2" class="s-pulse"/>
+        <circle cx="113" cy="165" r="6" fill="var(--warn)" opacity=".9"/>
+        <text x="113" y="169" text-anchor="middle" fill="#000" font-family="IBM Plex Mono" font-size="7" font-weight="700">T1</text>
+        <rect x="68" y="151" width="40" height="14" rx="4" fill="var(--card-bg)"/>
+        <text id="svOil1" x="88" y="162" text-anchor="middle" fill="var(--warn)" font-family="IBM Plex Mono" font-size="9">--°C</text>
+        <text id="oil1-label" x="88" y="182" text-anchor="middle" fill="var(--warn)" font-family="IBM Plex Mono" font-size="8">زيت١</text>
       </g>
 
-      <!-- T2: زيت 2 -->
-      <g class="sensor-group" id="sg-oil2" data-sensor="oil2"
-         onmouseenter="showTip(event,'oil2')" onmouseleave="hideTip()">
-        <circle cx="113" cy="225" r="13" fill="#1a2540" stroke="#ffaa40" stroke-width="2" class="s-pulse"
-          style="stroke:var(--warn);animation-delay:.6s"/>
-        <circle cx="113" cy="225" r="6"  fill="#ffaa40" opacity=".9"/>
-        <text x="113" y="229" text-anchor="middle" fill="#000"
-          font-family="IBM Plex Mono" font-size="7" font-weight="700">T2</text>
-        <rect x="68" y="211" width="40" height="14" rx="4" fill="rgba(0,0,0,.75)"/>
-        <text id="svOil2" x="88" y="222" text-anchor="middle" fill="#ffaa40"
-          font-family="IBM Plex Mono" font-size="9">--°C</text>
-        <text x="88" y="242" text-anchor="middle" fill="#ffaa40"
-          font-family="IBM Plex Mono" font-size="8">زيت٢</text>
+      <g class="sensor-group" id="sg-oil2" data-sensor="oil2" onmouseenter="showTip(event,'oil2')" onmouseleave="hideTip()">
+        <circle cx="113" cy="225" r="13" fill="var(--surf2)" stroke="var(--warn)" stroke-width="2" class="s-pulse" style="animation-delay:.6s"/>
+        <circle cx="113" cy="225" r="6" fill="var(--warn)" opacity=".9"/>
+        <text x="113" y="229" text-anchor="middle" fill="#000" font-family="IBM Plex Mono" font-size="7" font-weight="700">T2</text>
+        <rect x="68" y="211" width="40" height="14" rx="4" fill="var(--card-bg)"/>
+        <text id="svOil2" x="88" y="222" text-anchor="middle" fill="var(--warn)" font-family="IBM Plex Mono" font-size="9">--°C</text>
+        <text id="oil2-label" x="88" y="242" text-anchor="middle" fill="var(--warn)" font-family="IBM Plex Mono" font-size="8">زيت٢</text>
       </g>
 
-      <!-- T3: المحلول -->
-      <g class="sensor-group" id="sg-sol" data-sensor="sol"
-         onmouseenter="showTip(event,'sol')" onmouseleave="hideTip()">
-        <circle cx="259" cy="248" r="13" fill="#1a2540" stroke="#38d9f5" stroke-width="2" class="s-pulse"
-          style="animation-delay:1.1s"/>
-        <circle cx="259" cy="248" r="6"  fill="#38d9f5" opacity=".9"/>
-        <text x="259" y="252" text-anchor="middle" fill="#000"
-          font-family="IBM Plex Mono" font-size="7" font-weight="700">T3</text>
-        <rect x="265" y="234" width="40" height="14" rx="4" fill="rgba(0,0,0,.75)"/>
-        <text id="svSol" x="285" y="245" text-anchor="middle" fill="#38d9f5"
-          font-family="IBM Plex Mono" font-size="9">--°C</text>
-        <text x="285" y="264" text-anchor="middle" fill="#38d9f5"
-          font-family="IBM Plex Mono" font-size="8">محلول</text>
+      <g class="sensor-group" id="sg-sol" data-sensor="sol" onmouseenter="showTip(event,'sol')" onmouseleave="hideTip()">
+        <circle cx="259" cy="248" r="13" fill="var(--surf2)" stroke="var(--accent)" stroke-width="2" class="s-pulse" style="animation-delay:1.1s"/>
+        <circle cx="259" cy="248" r="6" fill="var(--accent)" opacity=".9"/>
+        <text x="259" y="252" text-anchor="middle" fill="#000" font-family="IBM Plex Mono" font-size="7" font-weight="700">T3</text>
+        <rect x="265" y="234" width="40" height="14" rx="4" fill="var(--card-bg)"/>
+        <text id="svSol" x="285" y="245" text-anchor="middle" fill="var(--accent)" font-family="IBM Plex Mono" font-size="9">--°C</text>
+        <text id="sol-label" x="285" y="264" text-anchor="middle" fill="var(--accent)" font-family="IBM Plex Mono" font-size="8">محلول</text>
       </g>
 
-      <!-- T4: البخار (على خط البخار أعلى — بين المبخر والمكثف) -->
-      <g class="sensor-group" id="sg-vapor" data-sensor="vapor"
-         onmouseenter="showTip(event,'vapor')" onmouseleave="hideTip()">
-        <circle cx="290" cy="48" r="13" fill="#1a2540" stroke="#ff8040" stroke-width="2" class="s-pulse"
-          style="stroke:#ff8040;animation-delay:1.6s"/>
-        <circle cx="290" cy="48" r="6"  fill="#ff8040" opacity=".9"/>
-        <text x="290" y="52" text-anchor="middle" fill="#000"
-          font-family="IBM Plex Mono" font-size="7" font-weight="700">T4</text>
-        <rect x="296" y="55" width="40" height="14" rx="4" fill="rgba(0,0,0,.75)"/>
-        <text id="svVapor" x="316" y="66" text-anchor="middle" fill="#ff8040"
-          font-family="IBM Plex Mono" font-size="9">--°C</text>
-        <text x="260" y="68" fill="#ff8040" font-family="IBM Plex Mono" font-size="8">بخار</text>
+      <g class="sensor-group" id="sg-vapor" data-sensor="vapor" onmouseenter="showTip(event,'vapor')" onmouseleave="hideTip()">
+        <circle cx="290" cy="48" r="13" fill="var(--surf2)" stroke="#ff8040" stroke-width="2" class="s-pulse" style="animation-delay:1.6s"/>
+        <circle cx="290" cy="48" r="6" fill="#ff8040" opacity=".9"/>
+        <text x="290" y="52" text-anchor="middle" fill="#000" font-family="IBM Plex Mono" font-size="7" font-weight="700">T4</text>
+        <rect x="296" y="55" width="40" height="14" rx="4" fill="var(--card-bg)"/>
+        <text id="svVapor" x="316" y="66" text-anchor="middle" fill="#ff8040" font-family="IBM Plex Mono" font-size="9">--°C</text>
+        <text id="vapor-sensor-label" x="260" y="68" fill="#ff8040" font-family="IBM Plex Mono" font-size="8">بخار</text>
       </g>
 
-      <!-- P: ضغط (على خط الفراغ الرئيسي أعلى) -->
-      <g class="sensor-group" id="sg-pres" data-sensor="pres"
-         onmouseenter="showTip(event,'pres')" onmouseleave="hideTip()">
-        <circle cx="500" cy="32" r="13" fill="#1a2540" stroke="#c855ff" stroke-width="2" class="s-pulse"
-          style="stroke:var(--bpr);animation-delay:2.1s"/>
-        <circle cx="500" cy="32" r="6"  fill="#c855ff" opacity=".9"/>
-        <text x="500" y="36" text-anchor="middle" fill="#000"
-          font-family="IBM Plex Mono" font-size="7" font-weight="700">P</text>
-        <rect x="506" y="18" width="54" height="14" rx="4" fill="rgba(0,0,0,.75)"/>
-        <text id="svPres" x="533" y="29" text-anchor="middle" fill="#c855ff"
-          font-family="IBM Plex Mono" font-size="9">-- kPa</text>
-        <text x="506" y="50" fill="#c855ff" font-family="IBM Plex Mono" font-size="8">ضغط فراغي</text>
+      <g class="sensor-group" id="sg-pres" data-sensor="pres" onmouseenter="showTip(event,'pres')" onmouseleave="hideTip()">
+        <circle cx="500" cy="32" r="13" fill="var(--surf2)" stroke="var(--bpr)" stroke-width="2" class="s-pulse" style="animation-delay:2.1s"/>
+        <circle cx="500" cy="32" r="6" fill="var(--bpr)" opacity=".9"/>
+        <text x="500" y="36" text-anchor="middle" fill="#000" font-family="IBM Plex Mono" font-size="7" font-weight="700">P</text>
+        <rect x="506" y="18" width="54" height="14" rx="4" fill="var(--card-bg)"/>
+        <text id="svPres" x="533" y="29" text-anchor="middle" fill="var(--bpr)" font-family="IBM Plex Mono" font-size="9">-- kPa</text>
+        <text id="pres-label" x="506" y="50" fill="var(--bpr)" font-family="IBM Plex Mono" font-size="8">ضغط فراغي</text>
       </g>
 
-      <!-- حالة السخان -->
-      <rect x="158" y="314" width="68" height="13" rx="3" fill="rgba(0,0,0,.7)"/>
-      <text id="svHtr" x="192" y="325" text-anchor="middle" fill="#ff6030"
-        font-family="IBM Plex Mono" font-size="8">HTR: OFF</text>
+      <rect x="158" y="314" width="68" height="13" rx="3" fill="var(--card-bg)"/>
+      <text id="svHtr" x="192" y="325" text-anchor="middle" fill="#ff6030" font-family="IBM Plex Mono" font-size="8">HTR: OFF</text>
+      <text id="svPmp" x="652" y="322" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono" font-size="8">OFF</text>
 
-      <!-- حالة المضخة -->
-      <text id="svPmp" x="652" y="322" text-anchor="middle" fill="#3a5070"
-        font-family="IBM Plex Mono" font-size="8">OFF</text>
-
-      <!-- خط المحور السفلي -->
-      <line x1="30" y1="410" x2="1070" y2="410" stroke="#1a2540" stroke-width="1" opacity=".4"/>
-      <text x="550" y="428" text-anchor="middle" fill="#2a3a50"
-        font-family="IBM Plex Mono" font-size="7" letter-spacing="2">
-        OIL BATH VACUUM EVAPORATOR — BRINE CONCENTRATION SYSTEM
-      </text>
-
-
+      <line x1="30" y1="410" x2="1070" y2="410" stroke="var(--border)" stroke-width="1" opacity=".4"/>
+      <text x="550" y="428" text-anchor="middle" fill="var(--muted)" font-family="IBM Plex Mono" font-size="7" letter-spacing="2" id="footer-label">OIL BATH VACUUM EVAPORATOR — BRINE CONCENTRATION SYSTEM</text>
     </svg>
   </div>
 
   <!-- ===== بطاقات القراءات ===== -->
   <div class="panels">
     <div class="pcard hot" id="pc-oil1">
-      <div class="pc-lbl"><div class="pc-dot"></div>زيت — حساس ١</div>
+      <div class="pc-lbl"><div class="pc-dot"></div><span id="oil1-card-label">زيت — حساس ١</span></div>
       <div class="pc-val" id="pv-oil1">--.-</div>
       <div class="pc-unit">°C</div>
       <div class="pc-bar"><div class="pc-fill" id="pb-oil1" style="width:0"></div></div>
     </div>
     <div class="pcard hot" id="pc-oil2">
-      <div class="pc-lbl"><div class="pc-dot"></div>زيت — حساس ٢</div>
+      <div class="pc-lbl"><div class="pc-dot"></div><span id="oil2-card-label">زيت — حساس ٢</span></div>
       <div class="pc-val" id="pv-oil2">--.-</div>
       <div class="pc-unit">°C</div>
       <div class="pc-bar"><div class="pc-fill" id="pb-oil2" style="width:0"></div></div>
     </div>
     <div class="pcard ok" id="pc-sol">
-      <div class="pc-lbl"><div class="pc-dot"></div>المحلول الملحي</div>
+      <div class="pc-lbl"><div class="pc-dot"></div><span id="sol-card-label">المحلول الملحي</span></div>
       <div class="pc-val" id="pv-sol">--.-</div>
-      <div class="pc-unit">°C — الهدف: <span id="tgt-disp" style="color:var(--accent)">80.0</span></div>
+      <div class="pc-unit">°C — <span id="target-text">الهدف</span>: <span id="tgt-disp" style="color:var(--accent)">80.0</span></div>
       <div class="pc-bar"><div class="pc-fill" id="pb-sol" style="width:0"></div></div>
     </div>
     <div class="pcard" id="pc-vapor">
-      <div class="pc-lbl"><div class="pc-dot"></div>البخار (NTC)</div>
+      <div class="pc-lbl"><div class="pc-dot"></div><span id="vapor-card-label">البخار (NTC)</span></div>
       <div class="pc-val" id="pv-vapor">--.-</div>
       <div class="pc-unit">°C</div>
       <div class="pc-bar"><div class="pc-fill" id="pb-vapor" style="width:0"></div></div>
     </div>
     <div class="pcard bpr" id="pc-pres">
-      <div class="pc-lbl"><div class="pc-dot"></div>ضغط الفراغ</div>
+      <div class="pc-lbl"><div class="pc-dot"></div><span id="pres-card-label">ضغط الفراغ</span></div>
       <div class="pc-val" id="pv-pres">---</div>
-      <div class="pc-unit">kPa — هدف: 47</div>
+      <div class="pc-unit">kPa — <span id="target-pressure-text">هدف</span>: 47</div>
       <div class="pc-bar"><div class="pc-fill" id="pb-pres" style="width:0"></div></div>
     </div>
   </div>
 
   <!-- ===== لوحة التحكم ===== -->
   <div class="ctrl-row">
-    <!-- تشغيل وإعدادات -->
     <div class="ccard">
-      <h4>⚙️ <span>التحكم الرئيسي</span></h4>
+      <h4>⚙️ <span id="ctrl-main-label">التحكم الرئيسي</span></h4>
       <div class="run-btns">
-        <button class="btn-go btn-start" onclick="cmd('CMD:START')">▶ تشغيل</button>
-        <button class="btn-go btn-stop"  onclick="cmd('CMD:STOP')">■ إيقاف</button>
+        <button class="btn-go btn-start" id="start-btn" onclick="cmd('CMD:START')">▶ تشغيل</button>
+        <button class="btn-go btn-stop" id="stop-btn" onclick="cmd('CMD:STOP')">■ إيقاف</button>
       </div>
       <div class="target-row">
-        <span class="t-lbl">الهدف (°C)</span>
+        <span class="t-lbl" id="target-lbl">الهدف (°C)</span>
         <input type="number" class="t-inp" id="inpT" value="80" min="40" max="115">
-        <input type="range" class="t-rng" id="rngT" min="40" max="115" value="80"
-          oninput="document.getElementById('inpT').value=this.value">
+        <input type="range" class="t-rng" id="rngT" min="40" max="115" value="80" oninput="document.getElementById('inpT').value=this.value">
       </div>
-      <button class="btn-apply" onclick="applySettings()">📤 تطبيق</button>
+      <button class="btn-apply" id="apply-btn" onclick="applySettings()">📤 تطبيق</button>
     </div>
 
-    <!-- حالة الأجهزة -->
     <div class="ccard">
-      <h4>🔌 <span>حالة الأجهزة</span></h4>
+      <h4>🔌 <span id="devices-label">حالة الأجهزة</span></h4>
       <div class="dev-list">
         <div class="dev-item">
           <div>
-            <div class="dev-nm">🔥 السخان (SSR-40DA)</div>
-            <div class="dev-ds">Pin 4 — تحكم تلقائي</div>
+            <div class="dev-nm" id="heater-label">🔥 السخان (SSR-40DA)</div>
+            <div class="dev-ds" id="heater-desc">Pin 4 — تحكم تلقائي</div>
           </div>
           <div class="tog" id="tog-htr" onclick="toggleDev('heater')"></div>
         </div>
         <div class="dev-item">
           <div>
-            <div class="dev-nm">💨 مضخة الفراغ</div>
-            <div class="dev-ds">Pin 3 — يتحكم بها الضغط</div>
+            <div class="dev-nm" id="pump-label-dev">💨 مضخة الفراغ</div>
+            <div class="dev-ds" id="pump-desc">Pin 3 — يتحكم بها الضغط</div>
           </div>
           <div class="tog" id="tog-pmp" onclick="toggleDev('pump')"></div>
         </div>
         <div class="dev-item">
           <div>
-            <div class="dev-nm">🌀 الخلاط (BTS7960)</div>
+            <div class="dev-nm" id="mixer-label">🌀 الخلاط (BTS7960)</div>
             <div class="dev-ds">PWM: <span id="mix-pwm">0</span>/180</div>
           </div>
           <div class="tog" id="tog-mix" onclick="toggleDev('mixer')"></div>
@@ -810,120 +700,409 @@ header {
       </div>
     </div>
 
-    <!-- سجل الأحداث -->
     <div class="ccard">
-      <h4>📋 <span>سجل الأحداث</span></h4>
+      <h4>📋 <span id="log-label">سجل الأحداث</span></h4>
       <div class="log-box" id="logBox">
-        <div class="ll"><span class="ts">[--:--:--]</span> <span class="wn">في انتظار الاتصال...</span></div>
+        <div class="ll"><span class="ts">[--:--:--]</span> <span id="waiting-msg" class="wn">في انتظار الاتصال...</span></div>
       </div>
     </div>
   </div>
 
-</div><!-- /main -->
+</div>
 
 <script>
-// =====================================================================
+// ==================== الترجمة ====================
+const translations = {
+  ar: {
+    // عام
+    connected: "متصل",
+    disconnected: "غير متصل",
+    waiting: "في انتظار الاتصال...",
+    
+    // عنوان الموقع
+    mainTitle: "مبخر فراغي — لوحة التحكم المرئية",
+    subTitle: "VACUUM BATCH EVAPORATOR — LIVE MONITORING",
+    
+    // أزرار
+    start: "▶ تشغيل",
+    stop: "■ إيقاف",
+    apply: "📤 تطبيق",
+    reset: "إعادة ضبط",
+    
+    // الأجهزة
+    heater: "🔥 السخان (SSR-40DA)",
+    heaterDesc: "Pin 4 — تحكم تلقائي",
+    pump: "💨 مضخة الفراغ",
+    pumpDesc: "Pin 3 — يتحكم بها الضغط",
+    mixer: "🌀 الخلاط (BTS7960)",
+    
+    // بطاقات
+    oil1Card: "زيت — حساس ١",
+    oil2Card: "زيت — حساس ٢",
+    solCard: "المحلول الملحي",
+    vaporCard: "البخار (NTC)",
+    presCard: "ضغط الفراغ",
+    target: "الهدف",
+    targetPressure: "هدف",
+    
+    // لوحة التحكم
+    ctrlMain: "التحكم الرئيسي",
+    devices: "حالة الأجهزة",
+    log: "سجل الأحداث",
+    targetLabel: "الهدف (°C)",
+    
+    // SVG تسميات
+    expTank: "التمدد",
+    expTankSub: "خزان تمدد 1L",
+    evap: "المبخر",
+    evapSub: "19L خارجي / 14L داخلي",
+    condenser: "المكثف",
+    condenserSub: "أنبوب مزدوج / 1.2م × 2 إنش داخلي",
+    tank: "خزان المذيب",
+    tankSub: "خزان مذيب 10L",
+    coldTrap: "مصيدة",
+    coldTrapSub: "مصيدة باردة",
+    pumpLabel: "مضخة الفراغ",
+    oil1Label: "زيت١",
+    oil2Label: "زيت٢",
+    solLabel: "محلول",
+    vaporSensorLabel: "بخار",
+    presLabel: "ضغط فراغي",
+    diagramLabel: "رسم النظام",
+    svgTitle: "نظام التبخير بالتفريغ",
+    footerLabel: "حمام زيت مبخر تفريغي — نظام تركيز المحلول الملحي",
+    vaporFlow: "بخار ←",
+    coolantIn: "مبرد داخل",
+    coolantOut: "خارج",
+    condensate: "مكثف ←",
+    vaporLine: "← خط بخار",
+    vacuumLine: "خط شفط التفريغ",
+    
+    // BPR
+    bprMsg: "⚠️ ارتفاع نقطة الغليان — تم رفع درجة الهدف تلقائياً",
+    
+    // مراحل
+    phaseIdle: "خامل",
+    phaseStartup: "بدء",
+    phaseHeating: "تسخين",
+    phaseEvaporating: "تبخير",
+    phaseBPR: "BPR",
+    phaseDone: "انتهى",
+    
+    // أوامر
+    cmdStart: "أمر: START",
+    cmdStop: "أمر: STOP",
+    cmdResetBPR: "أمر: RESET_BPR",
+    connSuccess: "اتصال ناجح",
+    connLost: "انقطع الاتصال",
+    noConn: "لا يوجد اتصال!",
+    settingsApplied: "تم تطبيق الإعدادات",
+    dataExported: "تم تصدير البيانات",
+    offlineReconnect: "انقطع الاتصال — إعادة المحاولة..."
+  },
+  en: {
+    connected: "Connected",
+    disconnected: "Disconnected",
+    waiting: "Waiting for connection...",
+    
+    mainTitle: "Vacuum Evaporator — Visual Control Panel",
+    subTitle: "VACUUM BATCH EVAPORATOR — LIVE MONITORING",
+    
+    start: "▶ Start",
+    stop: "■ Stop",
+    apply: "📤 Apply",
+    reset: "Reset",
+    
+    heater: "🔥 Heater (SSR-40DA)",
+    heaterDesc: "Pin 4 — Auto control",
+    pump: "💨 Vacuum Pump",
+    pumpDesc: "Pin 3 — Pressure controlled",
+    mixer: "🌀 Mixer (BTS7960)",
+    
+    oil1Card: "Oil — Sensor 1",
+    oil2Card: "Oil — Sensor 2",
+    solCard: "Brine Solution",
+    vaporCard: "Vapor (NTC)",
+    presCard: "Vacuum Pressure",
+    target: "Target",
+    targetPressure: "Target",
+    
+    ctrlMain: "Main Control",
+    devices: "Devices Status",
+    log: "Event Log",
+    targetLabel: "Target (°C)",
+    
+    expTank: "Expansion",
+    expTankSub: "EXP. TANK 1L",
+    evap: "Evaporator",
+    evapSub: "19L outer / 14L inner",
+    condenser: "Condenser",
+    condenserSub: "Double-tube / 1.2m × 2inch inner",
+    tank: "Solvent Tank",
+    tankSub: "SOLVENT TANK 10L",
+    coldTrap: "Cold Trap",
+    coldTrapSub: "Cold Trap",
+    pumpLabel: "Vacuum Pump",
+    oil1Label: "Oil 1",
+    oil2Label: "Oil 2",
+    solLabel: "Solution",
+    vaporSensorLabel: "Vapor",
+    presLabel: "Vacuum Press.",
+    diagramLabel: "SYSTEM DIAGRAM",
+    svgTitle: "VACUUM EVAPORATION SYSTEM",
+    footerLabel: "OIL BATH VACUUM EVAPORATOR — BRINE CONCENTRATION SYSTEM",
+    vaporFlow: "VAPOR →",
+    coolantIn: "COOLANT IN",
+    coolantOut: "OUT",
+    condensate: "CONDENSATE →",
+    vaporLine: "← VAPOR LINE",
+    vacuumLine: "VACUUM SUCTION LINE",
+    
+    bprMsg: "⚠️ Boiling Point Rise — Target temperature increased automatically",
+    
+    phaseIdle: "IDLE",
+    phaseStartup: "STARTUP",
+    phaseHeating: "HEATING",
+    phaseEvaporating: "EVAPORATING",
+    phaseBPR: "BPR",
+    phaseDone: "DONE",
+    
+    cmdStart: "Command: START",
+    cmdStop: "Command: STOP",
+    cmdResetBPR: "Command: RESET_BPR",
+    connSuccess: "Connection successful",
+    connLost: "Connection lost",
+    noConn: "No connection!",
+    settingsApplied: "Settings applied",
+    dataExported: "Data exported",
+    offlineReconnect: "Connection lost — reconnecting..."
+  }
+};
+
+let currentLang = localStorage.getItem('language') || 'ar';
+let currentTheme = localStorage.getItem('theme') || 'dark';
+
+// ==================== تطبيق الترجمة ====================
+function applyLanguage() {
+  const t = translations[currentLang];
+  
+  // تغيير اتجاه الصفحة
+  const html = document.documentElement;
+  if (currentLang === 'ar') {
+    html.setAttribute('dir', 'rtl');
+    html.setAttribute('lang', 'ar');
+  } else {
+    html.setAttribute('dir', 'ltr');
+    html.setAttribute('lang', 'en');
+  }
+  
+  // تحديث زر اللغة
+  document.getElementById('langToggle').textContent = currentLang === 'ar' ? 'EN' : 'AR';
+  
+  // عناصر عامة
+  document.getElementById('main-title').textContent = t.mainTitle;
+  document.getElementById('sub-title').textContent = t.subTitle;
+  document.getElementById('start-btn').textContent = t.start;
+  document.getElementById('stop-btn').textContent = t.stop;
+  document.getElementById('apply-btn').textContent = t.apply;
+  document.getElementById('bpr-reset-btn').textContent = t.reset;
+  
+  // عناوين البطاقات
+  document.getElementById('oil1-card-label').textContent = t.oil1Card;
+  document.getElementById('oil2-card-label').textContent = t.oil2Card;
+  document.getElementById('sol-card-label').textContent = t.solCard;
+  document.getElementById('vapor-card-label').textContent = t.vaporCard;
+  document.getElementById('pres-card-label').textContent = t.presCard;
+  document.getElementById('target-text').textContent = t.target;
+  document.getElementById('target-pressure-text').textContent = t.targetPressure;
+  
+  // لوحة التحكم
+  document.getElementById('ctrl-main-label').textContent = t.ctrlMain;
+  document.getElementById('devices-label').textContent = t.devices;
+  document.getElementById('log-label').textContent = t.log;
+  document.getElementById('target-lbl').textContent = t.targetLabel;
+  
+  // الأجهزة
+  document.getElementById('heater-label').textContent = t.heater;
+  document.getElementById('heater-desc').textContent = t.heaterDesc;
+  document.getElementById('pump-label-dev').textContent = t.pump;
+  document.getElementById('pump-desc').textContent = t.pumpDesc;
+  document.getElementById('mixer-label').textContent = t.mixer;
+  
+  // SVG تسميات
+  document.getElementById('exp-tank-label').textContent = t.expTank;
+  document.getElementById('exp-tank-sub').textContent = t.expTankSub;
+  document.getElementById('evap-label').textContent = t.evap;
+  document.getElementById('evap-sub').textContent = t.evapSub;
+  document.getElementById('condenser-label').textContent = t.condenser;
+  document.getElementById('condenser-sub').textContent = t.condenserSub;
+  document.getElementById('tank-label').textContent = t.tank;
+  document.getElementById('tank-sub').textContent = t.tankSub;
+  document.getElementById('cold-trap-label').textContent = t.coldTrap;
+  document.getElementById('cold-trap-sub').textContent = t.coldTrapSub;
+  document.getElementById('pump-label').textContent = t.pumpLabel;
+  document.getElementById('oil1-label').textContent = t.oil1Label;
+  document.getElementById('oil2-label').textContent = t.oil2Label;
+  document.getElementById('sol-label').textContent = t.solLabel;
+  document.getElementById('vapor-sensor-label').textContent = t.vaporSensorLabel;
+  document.getElementById('pres-label').textContent = t.presLabel;
+  document.getElementById('diagramWrap').setAttribute('data-diagram-label', t.diagramLabel);
+  document.getElementById('svg-title').textContent = t.svgTitle;
+  document.getElementById('footer-label').textContent = t.footerLabel;
+  document.getElementById('vapor-label').textContent = t.vaporFlow;
+  document.getElementById('coolant-in').textContent = t.coolantIn;
+  document.getElementById('coolant-out').textContent = t.coolantOut;
+  document.getElementById('condensate-label').textContent = t.condensate;
+  document.getElementById('vapor-line-label').textContent = t.vaporLine;
+  document.getElementById('vacuum-line-label').textContent = t.vacuumLine;
+  
+  // BPR
+  document.getElementById('bpr-msg').textContent = t.bprMsg;
+  
+  // رسالة الانتظار
+  const waitingMsg = document.getElementById('waiting-msg');
+  if (waitingMsg) waitingMsg.textContent = t.waiting;
+  
+  // تحديث حالة الاتصال
+  const isConnected = ws && ws.readyState === WebSocket.OPEN;
+  document.getElementById('clbl').textContent = isConnected ? t.connected : t.disconnected;
+  document.getElementById('offBan').innerHTML = `⚠ ${t.offlineReconnect}`;
+  
+  // تحديث مرحلة التشغيل إذا كانت موجودة
+  const phasePill = document.getElementById('phasePill');
+  const currentPhase = phasePill.textContent;
+  if (currentPhase) {
+    const phaseMap = {
+      'IDLE': t.phaseIdle, 'STARTUP': t.phaseStartup, 'HEATING': t.phaseHeating,
+      'EVAPORATING': t.phaseEvaporating, 'BPR': t.phaseBPR, 'DONE': t.phaseDone
+    };
+    phasePill.textContent = phaseMap[currentPhase] || currentPhase;
+  }
+}
+
+// ==================== تبديل النمط ====================
+function applyTheme() {
+  const html = document.documentElement;
+  if (currentTheme === 'light') {
+    html.setAttribute('data-theme', 'light');
+    document.getElementById('themeToggle').textContent = '☀️';
+  } else {
+    html.removeAttribute('data-theme');
+    document.getElementById('themeToggle').textContent = '🌙';
+  }
+  localStorage.setItem('theme', currentTheme);
+}
+
+function toggleTheme() {
+  currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+  applyTheme();
+}
+
+function toggleLanguage() {
+  currentLang = currentLang === 'ar' ? 'en' : 'ar';
+  localStorage.setItem('language', currentLang);
+  applyLanguage();
+}
+
+// ==================== WebSocket والإعدادات ====================
 const ESP_IP = location.hostname;
 let ws;
 let devState = {heater:false, pump:false, mixer:false};
 let liveData  = {};
 
-// tooltip sensor map
 const sensorMeta = {
-  oil1:  { label:'زيت — حساس ١', unit:'°C',  key:'oil1'  },
-  oil2:  { label:'زيت — حساس ٢', unit:'°C',  key:'oil2'  },
-  sol:   { label:'المحلول الملحي', unit:'°C', key:'sol'   },
-  vapor: { label:'البخار (NTC)',  unit:'°C',  key:'vapor' },
-  pres:  { label:'ضغط الفراغ',   unit:'kPa', key:'pres'  },
+  oil1:  { label:{ar:'زيت — حساس ١', en:'Oil — Sensor 1'}, unit:'°C',  key:'oil1'  },
+  oil2:  { label:{ar:'زيت — حساس ٢', en:'Oil — Sensor 2'}, unit:'°C',  key:'oil2'  },
+  sol:   { label:{ar:'المحلول الملحي', en:'Brine Solution'}, unit:'°C', key:'sol'   },
+  vapor: { label:{ar:'البخار (NTC)',  en:'Vapor (NTC)'},  unit:'°C',  key:'vapor' },
+  pres:  { label:{ar:'ضغط الفراغ',   en:'Vacuum Pressure'}, unit:'kPa', key:'pres'  },
 };
 
 function showTip(e, id) {
   const meta = sensorMeta[id];
   if (!meta) return;
   const val = liveData[meta.key];
-  document.getElementById('tip-name').textContent = meta.label;
+  const t = translations[currentLang];
+  document.getElementById('tip-name').textContent = currentLang === 'ar' ? meta.label.ar : meta.label.en;
   document.getElementById('tip-val').textContent  = val !== undefined ? parseFloat(val).toFixed(1) : '--.-';
   document.getElementById('tip-unit').textContent = meta.unit;
   const tip = document.getElementById('tip');
   tip.classList.add('show');
-  // موضع
   const wrap = document.querySelector('.diagram-wrap').getBoundingClientRect();
   const mx = e.clientX - wrap.left + 14;
   const my = e.clientY - wrap.top  - 10;
   tip.style.left = mx + 'px';
   tip.style.top  = my + 'px';
 }
+
 function hideTip() {
   document.getElementById('tip').classList.remove('show');
 }
 
-// =====================================================================
 function connect() {
   ws = new WebSocket(`ws://${ESP_IP}/ws`);
-  ws.onopen    = () => { setConn(true);  addLog('اتصال ناجح','ok'); };
-  ws.onclose   = () => { setConn(false); addLog('انقطع الاتصال','er'); setTimeout(connect,3000); };
+  ws.onopen    = () => { setConn(true);  addLog(translations[currentLang].connSuccess,'ok'); };
+  ws.onclose   = () => { setConn(false); addLog(translations[currentLang].connLost,'er'); setTimeout(connect,3000); };
   ws.onerror   = () => ws.close();
   ws.onmessage = e => { try { updateUI(JSON.parse(e.data)); } catch{} };
 }
 
 function cmd(c) {
   if (ws && ws.readyState === WebSocket.OPEN) {
-    ws.send(c + '\n'); addLog('أمر: ' + c, 'ok');
-  } else addLog('لا يوجد اتصال!','er');
+    ws.send(c + '\n');
+    addLog(translations[currentLang].cmdStart + ': ' + c, 'ok');
+  } else addLog(translations[currentLang].noConn,'er');
 }
 
-// =====================================================================
 function updateUI(d) {
   liveData = d;
-
-  // --- بطاقات + SVG labels ---
+  
   setT('oil1',  d.oil1,  0, 130);
   setT('oil2',  d.oil2,  0, 130);
   setT('sol',   d.sol,   0, 110);
   setT('vapor', d.vapor, 0, 110);
-
-  // ضغط
+  
   const p = parseFloat(d.pres);
   document.getElementById('pv-pres').textContent = isNaN(p)?'---':p.toFixed(1);
   document.getElementById('pb-pres').style.width = Math.min(100,Math.max(0,p/110*100))+'%';
   setText('svPres', isNaN(p)?'-- kPa':p.toFixed(1)+' kPa');
-
-  // SVG labels
+  
   setText('svOil1', isNaN(parseFloat(d.oil1))?'--°C':parseFloat(d.oil1).toFixed(1)+'°C');
   setText('svOil2', isNaN(parseFloat(d.oil2))?'--°C':parseFloat(d.oil2).toFixed(1)+'°C');
   setText('svSol',  isNaN(parseFloat(d.sol)) ?'--°C':parseFloat(d.sol).toFixed(1)+'°C');
   setText('svVapor',isNaN(parseFloat(d.vapor))?'--°C':parseFloat(d.vapor).toFixed(1)+'°C');
-
-  // السخان
+  
   setText('svHtr', d.htron ? 'HTR: ON ●' : 'HTR: OFF');
-  document.getElementById('svHtr').setAttribute('fill', d.htron ? '#ff6030':'#3a5070');
-
-  // المضخة SVG
+  document.getElementById('svHtr').setAttribute('fill', d.htron ? '#ff6030':'var(--muted)');
+  
   setText('svPmp', d.pumpon ? 'ON ●' : 'OFF');
-  document.getElementById('svPmp').setAttribute('fill', d.pumpon ? '#38d9f5':'#3a5070');
-
-  // toggles
+  document.getElementById('svPmp').setAttribute('fill', d.pumpon ? '#38d9f5':'var(--muted)');
+  
   tog('tog-htr', d.htron);
   tog('tog-pmp', d.pumpon);
   tog('tog-mix', d.mixon);
   devState = {heater:d.htron, pump:d.pumpon, mixer:d.mixon};
-
-  // خلاط
+  
   document.getElementById('mix-pwm').textContent = d.mixpwm || 0;
-
-  // target
+  
   const tgt = parseFloat(d.target)||80;
   document.getElementById('tgt-disp').textContent = tgt.toFixed(1);
   document.getElementById('inpT').value = tgt.toFixed(0);
   document.getElementById('rngT').value = tgt.toFixed(0);
-
-  // مرحلة
+  
   const ph = d.phase || 'IDLE';
   const pill = document.getElementById('phasePill');
-  pill.textContent = phaseAr(ph);
-  pill.className   = 'phase-pill ' + ph;
-
-  // BPR
+  const phaseMap = {
+    'IDLE': translations[currentLang].phaseIdle,
+    'STARTUP': translations[currentLang].phaseStartup,
+    'HEATING': translations[currentLang].phaseHeating,
+    'EVAPORATING': translations[currentLang].phaseEvaporating,
+    'BPR': translations[currentLang].phaseBPR,
+    'DONE': translations[currentLang].phaseDone
+  };
+  pill.textContent = phaseMap[ph] || ph;
+  pill.className = 'phase-pill ' + ph;
+  
   document.getElementById('bprBan').classList.toggle('show', d.bpr===true);
 }
 
@@ -935,17 +1114,16 @@ function setT(id, raw, mn, mx) {
   el.textContent = isNaN(v)?'--.-':v.toFixed(1);
   if (br) br.style.width = Math.min(100,Math.max(0,(v-mn)/(mx-mn)*100))+'%';
 }
+
 function setText(id, val) {
   const el = document.getElementById(id);
   if (el) el.textContent = val;
 }
+
 function tog(id, on) {
   const el = document.getElementById(id);
   if (!el) return;
   el.classList.toggle('on', !!on);
-}
-function phaseAr(p) {
-  return {IDLE:'IDLE',STARTUP:'بدء',HEATING:'تسخين',EVAPORATING:'تبخير',BPR:'BPR',DONE:'انتهى'}[p]||p;
 }
 
 function toggleDev(dev) {
@@ -953,36 +1131,48 @@ function toggleDev(dev) {
   const map={heater:'HEATER',pump:'PUMP',mixer:'MIXER'};
   cmd(`SET:${map[dev]}:${devState[dev]?1:0}`);
 }
+
 function applySettings() {
   const t = parseFloat(document.getElementById('inpT').value);
-  if (!isNaN(t) && t>=40 && t<=115) cmd(`SET:TARGET:${t.toFixed(1)}`);
+  if (!isNaN(t) && t>=40 && t<=115) {
+    cmd(`SET:TARGET:${t.toFixed(1)}`);
+    addLog(translations[currentLang].settingsApplied, 'ok');
+  }
 }
 
-// =====================================================================
 function setConn(ok) {
-  document.getElementById('cdot').classList.toggle('on',ok);
-  document.getElementById('clbl').textContent = ok?'متصل':'غير متصل';
-  document.getElementById('clbl').style.color  = ok?'var(--ok)':'var(--muted)';
-  document.getElementById('offBan').classList.toggle('show',!ok);
+  const t = translations[currentLang];
+  document.getElementById('cdot').classList.toggle('on', ok);
+  document.getElementById('clbl').textContent = ok ? t.connected : t.disconnected;
+  document.getElementById('clbl').style.color = ok ? 'var(--ok)' : 'var(--muted)';
+  document.getElementById('offBan').classList.toggle('show', !ok);
 }
-function addLog(msg,type='') {
+
+function addLog(msg, type='') {
   const box = document.getElementById('logBox');
-  const d   = document.createElement('div');
+  const d = document.createElement('div');
   d.className = 'll';
-  const ts = new Date().toLocaleTimeString('ar-SA',{hour12:false});
+  const ts = new Date().toLocaleTimeString(currentLang === 'ar' ? 'ar-SA' : 'en-US', {hour12: false});
   d.innerHTML = `<span class="ts">[${ts}]</span> <span class="${type}">${msg}</span>`;
   box.appendChild(d);
   box.scrollTop = box.scrollHeight;
   while(box.children.length>60) box.removeChild(box.firstChild);
 }
+
 setInterval(()=>{
-  document.getElementById('clk').textContent=new Date().toLocaleTimeString('ar-SA',{hour12:false});
+  document.getElementById('clk').textContent = new Date().toLocaleTimeString(currentLang === 'ar' ? 'ar-SA' : 'en-US', {hour12: false});
 },1000);
 
 document.getElementById('inpT').addEventListener('input',function(){
   document.getElementById('rngT').value=this.value;
 });
 
+document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+document.getElementById('langToggle').addEventListener('click', toggleLanguage);
+
+// التهيئة
+applyTheme();
+applyLanguage();
 connect();
 </script>
 </body>
